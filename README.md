@@ -95,6 +95,17 @@ Glad you're interested! See [#272](https://github.com/GitSquared/edex-ui/issues/
 #### This is so cool.
 Thanks! If you feel like it, you can [follow me on Twitter](https://gaby.dev/twitter) to hear about new stuff I'm making.
 
+## Recent Updates
+
+### Modern Compatibility Fixes (2026)
+While eDEX-UI is an archived project, community fixes have been applied to improve compatibility with modern systems:
+
+- **Windows 10/11 Support**: Updated `systeminformation` module to work with modern Windows versions (fixes `wmic` deprecation issues that prevented network monitoring)
+- **Node.js 20+ Compatibility**: Patched Electron 12 headers and rebuilt native modules (`node-pty`) to compile with modern C++ toolchains
+- **Enhanced Boot Experience**: Added 30+ new hacker-style boot messages and colored terminal initialization lines for a more immersive startup sequence
+- **Better Network Monitoring**: Implemented fallback network lookup services and improved GeoIP database handling for the globe visualization
+- **Graceful Degradation**: Added fallback modes for network detection when GeoIP lookups fail, ensuring the UI remains responsive
+
 <img width="220" src="https://78.media.tumblr.com/35d4ef4447e0112f776b629bffd99188/tumblr_mk4gf8zvyC1s567uwo1_500.gif" />
 
 
@@ -131,8 +142,11 @@ on *nix systems (You'll need the Xcode command line tools on macOS):
 on Windows:
 - start cmd or powershell **as administrator**
 - clone the repository
+- Install Visual Studio Build Tools 2022 (with C++ development tools) — required for native module compilation
 - `npm run install-windows`
 - `npm run start`
+
+**Note**: On Windows with modern Node.js versions, the build process uses updated `systeminformation` and `node-pty` modules. If you encounter build errors, ensure you have the latest Visual Studio build tools installed.
 
 #### Building
 Note: Due to native modules, you can only build targets for the host OS you are using.

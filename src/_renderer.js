@@ -488,6 +488,17 @@ async function initUI() {
         if (window.keyboard.linkedToTerm) window.term[window.currentTerm].term.focus();
     };
     window.term[0].term.writeln("\033[1m"+`Welcome to eDEX-UI v${electron.remote.app.getVersion()} - Electron v${process.versions.electron}`+"\033[0m");
+    window.term[0].term.writeln("");
+    window.term[0].term.writeln("\033[36m[SYS]\033[0m Kernel interface loaded \033[32m✓\033[0m");
+    window.term[0].term.writeln("\033[36m[SYS]\033[0m Hardware acceleration: \033[33mGPU-ACCELERATED\033[0m");
+    window.term[0].term.writeln("\033[36m[NET]\033[0m Encrypted tunnel status: \033[32mACTIVE\033[0m");
+    window.term[0].term.writeln("\033[36m[NET]\033[0m Firewall: \033[32mENGAGED\033[0m | IDS: \033[32mARMED\033[0m | Stealth: \033[32mON\033[0m");
+    window.term[0].term.writeln("\033[36m[SEC]\033[0m AES-256-GCM encryption layer: \033[32mONLINE\033[0m");
+    window.term[0].term.writeln("\033[36m[SEC]\033[0m KASLR + Stack canary: \033[32mACTIVE\033[0m");
+    window.term[0].term.writeln("\033[36m[MON]\033[0m System probes initialized — CPU | RAM | NET | DISK");
+    window.term[0].term.writeln("\033[36m[MON]\033[0m Process watchdog PID \033[33m1337\033[0m — monitoring \033[33m" + require("os").cpus().length + "\033[0m cores");
+    window.term[0].term.writeln("\033[36m[RDY]\033[0m All subsystems \033[1;32mnominal\033[0m. Terminal ready.");
+    window.term[0].term.writeln("");
 
     await _delay(100);
 

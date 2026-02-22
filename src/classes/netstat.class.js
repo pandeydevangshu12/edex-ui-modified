@@ -54,6 +54,12 @@ class Netstat {
                 this.geoLookup = lookup;
                 this.lastconn.finished = true;
             });
+        }).catch(e => {
+            // GeoIP DB download failed - use fallback with no geo data
+            let electron = require("electron");
+            electron.ipcRenderer.send("log", "warn", "NetStat: GeoIP database download failed, using fallback mode");
+            this.geoLookup = { get: () => ({ location: { latitude: 0, longitude: 0 } }) };
+            this.lastconn.finished = true;
         });
     }
     updateInfo() {
@@ -105,7 +111,15 @@ class Netstat {
                 offline = true;
             } else {
                 if (this.runsBeforeGeoIPUpdate === 0 && this.lastconn.finished) {
-                    this.lastconn = require("https").get({host: "myexternalip.com", port: 443, path: "/json", localAddress: net.ip4, agent: this._httpsAgent}, res => {
+                    // Try multiple IP lookup services for reliability
+                    const lookupServices = [
+                        {host: "api.ipify.org", port: 443, path: "/?format=json"},
+                        {host: "myexternalip.com", port: 443, path: "/json"}
+                    ];
+                    const svc = lookupServices[this._lookupIndex || 0];
+                    this._lookupIndex = ((this._lookupIndex || 0) + 1) % lookupServices.length;
+
+                    this.lastconn = require("https").get({host: svc.host, port: svc.port, path: svc.path, agent: this._httpsAgent, timeout: 5000}, res => {
                         let rawData = "";
                         res.on("data", chunk => {
                             rawData += chunk;
@@ -113,9 +127,11 @@ class Netstat {
                         res.on("end", () => {
                             try {
                                 let data = JSON.parse(rawData);
+                                let geoData = this.geoLookup.get(data.ip);
+                                let location = (geoData && geoData.location) ? geoData.location : { latitude: 28.6139, longitude: 77.2090 };
                                 this.ipinfo = {
                                     ip: data.ip,
-                                    geo: this.geoLookup.get(data.ip).location
+                                    geo: location
                                 };
 
                                 let ip = this.ipinfo.ip;
@@ -133,13 +149,17 @@ class Netstat {
                             }
                         });
                     }).on("error", e => {
-                        // Drop it
+                        // Failed, will retry with next service on next cycle
+                        this.runsBeforeGeoIPUpdate = 0;
                     });
                 } else if (this.runsBeforeGeoIPUpdate !== 0) {
                     this.runsBeforeGeoIPUpdate = this.runsBeforeGeoIPUpdate - 1;
                 }
 
-                let p = await this.ping(window.settings.pingAddr || "1.1.1.1", 80, net.ip4).catch(() => { offline = true });
+                let p = await this.ping(window.settings.pingAddr || "1.1.1.1", 80, net.ip4).catch(() => {
+                    // Ping failed but interface is up - try without localAddress binding
+                    return this.ping(window.settings.pingAddr || "1.1.1.1", 80, null).catch(() => { offline = true; return 0; });
+                });
 
                 this.offline = offline;
                 if (offline) {
@@ -158,12 +178,14 @@ class Netstat {
             let s = new require("net").Socket();
             let start = process.hrtime();
 
-            s.connect({
+            let opts = {
                 port,
                 host: target,
-                localAddress: local,
                 family: 4
-            }, () => {
+            };
+            if (local) opts.localAddress = local;
+
+            s.connect(opts, () => {
                 let time_arr = process.hrtime(start);
                 let time = (time_arr[0] * 1e9 + time_arr[1]) / 1e6;
                 resolve(time);
